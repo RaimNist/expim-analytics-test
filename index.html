@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f6f7">
+  <title>EXPIM | Управленческая аналитика</title>
+  <link rel="stylesheet" href="./src/styles.css">
+  <script type="module" src="./src/app.mjs"></script>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <a class="brand" href="#overview" aria-label="EXPIM, обзор">
+        <span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span>EXPIM<small>Аналитика бизнеса</small></span>
+      </a>
+      <nav aria-label="Основная навигация">
+        <p>Управление</p>
+        <a href="#overview" aria-current="location"><span class="nav-symbol" aria-hidden="true">▥</span> Обзор</a>
+        <a href="#products"><span class="nav-symbol" aria-hidden="true">▤</span> Товары и площадки</a>
+        <a href="#inventory"><span class="nav-symbol" aria-hidden="true">▧</span> Остатки</a>
+        <a href="#operations"><span class="nav-symbol" aria-hidden="true">≡</span> Операции</a>
+      </nav>
+      <div class="side-footer">
+        <p><span class="dot"></span> Локальные данные</p>
+        <button id="reset" type="button" class="link-button">Восстановить демоданные</button>
+      </div>
+    </aside>
+    <main>
+      <header class="topbar" id="overview">
+        <div>
+          <h1>Управленческая аналитика</h1>
+          <p>Финансовый результат и состояние товарного запаса</p>
+        </div>
+        <button type="button" class="primary" data-open="receipt">+ Добавить операцию</button>
+      </header>
+      <section class="filter-panel" aria-label="Период отчёта">
+        <div class="period-caption"><strong>Период отчёта</strong><small>Показатели на выбранную дату</small></div>
+        <form id="period-form" class="filter-form">
+          <label>С <input type="date" name="from" id="from"></label>
+          <label>По <input type="date" name="to" id="to"></label>
+          <button type="submit" class="secondary">Применить</button>
+          <button type="button" id="all-time" class="link-button">Всё время</button>
+        </form>
+      </section>
+      <p class="notice" id="status" role="status" aria-live="polite"></p>
+      <section id="metrics" class="metrics" aria-label="Ключевые показатели"></section>
+      <section class="split">
+        <article class="panel">
+          <div class="panel-head"><div><h2>Финансовый результат</h2><p>Как формируется прибыль за период</p></div><span class="tag">FIFO</span></div>
+          <div id="finance-chart" class="chart"></div>
+        </article>
+        <article class="panel">
+          <div class="panel-head"><div><h2>Эффективность площадок</h2><p>Прибыль по каналам продаж</p></div></div>
+          <div id="market-chart" class="chart"></div>
+        </article>
+      </section>
+      <section id="products" class="panel">
+        <div class="panel-head"><div><h2>Аналитика по товарам</h2><p>Финансовые показатели за период и остатки на его конец</p></div></div>
+        <div id="products-table" class="table-wrap"></div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><div><h2>Аналитика по маркетплейсам</h2><p>Результаты продаж за выбранный период</p></div></div>
+        <div id="market-table" class="table-wrap"></div>
+      </section>
+      <section id="inventory" class="panel">
+        <div class="panel-head"><div><h2>Остатки товаров</h2><p>Количество и стоимость оставшихся партий на конец периода</p></div></div>
+        <div id="stock-table" class="table-wrap"></div>
+      </section>
+      <section id="operations" class="panel">
+        <div class="panel-head operations-head"><div><h2>Операции</h2><p>Первичные данные и расчёт себестоимости</p></div>
+          <div class="button-row"><button type="button" data-open="receipt" class="secondary">+ Поступление</button><button type="button" data-open="sale" class="secondary">+ Продажа</button></div>
+        </div>
+        <div class="tabs" role="tablist" aria-label="Тип операций">
+          <button type="button" role="tab" data-tab="receipts" id="tab-receipts" aria-controls="receipts-view" aria-selected="true">Поступления</button>
+          <button type="button" role="tab" data-tab="sales" id="tab-sales" aria-controls="sales-view" aria-selected="false" tabindex="-1">Продажи</button>
+          <button type="button" role="tab" data-tab="details" id="tab-details" aria-controls="details-view" aria-selected="false" tabindex="-1">Расчёт FIFO</button>
+        </div>
+        <div id="receipts-view" role="tabpanel" aria-labelledby="tab-receipts" class="table-wrap"></div>
+        <div id="sales-view" role="tabpanel" aria-labelledby="tab-sales" class="table-wrap" hidden></div>
+        <div id="details-view" role="tabpanel" aria-labelledby="tab-details" hidden></div>
+      </section>
+      <footer>Демонстрационные данные. Все суммы в рублях. Налоги и общехозяйственные расходы не учитываются</footer>
+    </main>
+  </div>
+  <dialog id="operation-dialog">
+    <form id="operation-form">
+      <div class="dialog-head"><h2>Добавить операцию</h2><button type="button" id="close-dialog" aria-label="Закрыть" class="close-button">×</button></div>
+      <div class="type-picker">
+        <label><input type="radio" name="type" value="receipt" checked> Поступление</label>
+        <label><input type="radio" name="type" value="sale"> Продажа</label>
+      </div>
+      <div class="form-grid">
+        <label>Дата<input required type="date" name="date"></label>
+        <label>Товар<input required name="product" list="products-list" maxlength="80" autocomplete="off" placeholder="Например, Товар А"><datalist id="products-list"></datalist></label>
+        <label>Количество, шт.<input required type="number" name="quantity" min="1" max="1000000" step="1" placeholder="1"></label>
+        <label id="price-label">Цена за единицу, ₽<input required type="number" name="price" min="0" max="1000000000" step="0.01" placeholder="0.00"></label>
+        <div id="sale-fields" class="extra-fields" hidden>
+          <label>Площадка<select name="marketplace"><option value="Ozon">Ozon</option><option value="WB">Wildberries</option></select></label>
+          <label>Комиссия, ₽<input type="number" min="0" step="0.01" max="1000000000" name="commission" value="0"></label>
+          <label>Логистика, ₽<input type="number" min="0" step="0.01" max="1000000000" name="logistics" value="0"></label>
+          <label>Реклама, ₽<input type="number" min="0" step="0.01" max="1000000000" name="advertising" value="0"></label>
+        </div>
+      </div>
+      <p class="field-help">Для продажи укажите расходы за всю операцию, не за единицу товара</p>
+      <p id="form-error" class="error" role="alert"></p>
+      <div class="dialog-actions"><button type="button" id="cancel-dialog" class="secondary">Отмена</button><button type="submit" class="primary">Сохранить</button></div>
+    </form>
+  </dialog>
+</body>
+</html>
